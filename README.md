@@ -1,6 +1,23 @@
-# Ai
+# Ai — AI chat API with streaming, history and a web UI
 
-Minimal AI chat API starter built with FastAPI.
+[![CI](https://github.com/auzzybuilds/Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/auzzybuilds/Ai/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+
+**A small, production-shaped AI chat service built with FastAPI.** It exposes a JSON chat API and a Server-Sent Events streaming endpoint, keeps multi-turn history on the client, ships a built-in web chat UI and a command-line client, and runs fully in mock mode with no API key. Set `OPENAI_API_KEY` to switch to a real model.
+
+**Live static demo:** <https://auzzybuilds.github.io/Ai/> (API features need the local server; the Pages site is a static demo page).
+
+## Features
+
+- `POST /api/chat` returns a single JSON reply and accepts optional multi-turn `history`.
+- `POST /api/chat/stream` streams the reply as Server-Sent Events and is used by the built-in web UI.
+- **Mock mode by default** — echoes messages, tracks history and recalls simple facts (ask "what's my name?" after saying "My name is Alex") without any API key or network call.
+- **OpenAI mode** — install the optional `openai` extra and set `OPENAI_API_KEY`; the same endpoints then call the model.
+- Built-in chat UI at `/`, interactive API docs at `/docs`, health check at `/health`, runtime status at `/api/status`.
+- Command-line client `ai-chat` with plain and streaming modes.
+- Dockerfile and Compose file; tests, lint and Docker build in GitHub Actions.
 
 ## Quick start
 
@@ -14,18 +31,24 @@ pip install -e .
 uvicorn ai_app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Open http://localhost:8000 for the chat UI or http://localhost:8000/docs for the API explorer.
+Open <http://localhost:8000> for the chat UI or <http://localhost:8000/docs> for the API explorer.
+
+With Docker:
+
+```bash
+docker compose up --build
+# or
+make docker-up
+```
 
 ## API
 
 | Endpoint | Method | Description |
-|----------|--------|-------------|
+| --- | --- | --- |
 | `/health` | GET | Health check |
 | `/api/status` | GET | Runtime mode (`mock` or `openai`) and model name |
 | `/api/chat` | POST | Send a message and optional conversation history |
 | `/api/chat/stream` | POST | Stream a reply as Server-Sent Events (used by the web UI) |
-
-Example:
 
 ```bash
 curl -s -X POST http://localhost:8000/api/chat \
@@ -36,6 +59,11 @@ curl -s -X POST http://localhost:8000/api/chat \
 curl -s -X POST http://localhost:8000/api/chat \
   -H 'Content-Type: application/json' \
   -d '{"message":"Follow up","history":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello!"}]}'
+
+# Streaming (Server-Sent Events)
+curl -N -X POST http://localhost:8000/api/chat/stream \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Type this out token by token"}'
 ```
 
 Copy `.env.example` to `.env` for local configuration.
@@ -67,27 +95,32 @@ ai-chat --stream "Type this out token by token"
 ai-chat --url http://localhost:8000 "Custom base URL"
 ```
 
-## Docker
+## Architecture
 
-```bash
-docker compose up --build
-# or
-make docker-up
+```mermaid
+flowchart LR
+    UI["web chat UI<br/>(static HTML/CSS/JS)"] --> API["FastAPI app"]
+    CLI["ai-chat CLI"] --> API
+    API -->|"POST /api/chat"| SVC["chat service<br/>history + reply"]
+    API -->|"POST /api/chat/stream (SSE)"| SVC
+    SVC --> MOCK["mock provider<br/>no key needed"]
+    SVC --> OAI["OpenAI provider<br/>optional extra + API key"]
+    API --> HEALTH["/health · /api/status"]
 ```
 
-The API and chat UI are available at http://localhost:8000.
+- The FastAPI app in `src/ai_app/` validates requests, selects the provider from environment settings, and serves the static UI.
+- Mock mode and OpenAI mode share the same response shape, so switching providers needs no client changes.
+- History is passed by the client on each request; the server keeps no conversation state, which makes it easy to run behind a load balancer or scale horizontally.
 
-## Development
-
-Using Make (after `make install`):
+## Development and tests
 
 ```bash
-make lint
-make test
-make dev    # API with auto-reload on port 8000
+make lint      # ruff
+make test      # pytest
+make dev       # API with auto-reload on port 8000
 ```
 
-Or run commands directly:
+Or directly:
 
 ```bash
 source .venv/bin/activate
@@ -95,4 +128,15 @@ ruff check .
 pytest
 ```
 
-CI runs lint and tests on every push and pull request to `main` (see `.github/workflows/ci.yml`).
+CI runs `ruff`, `pytest`, and `docker build` on every push and pull request to `main` (`.github/workflows/ci.yml`).
+
+## Tradeoffs and limits
+
+- **Stateless history** keeps the API simple and scalable, but means the caller is responsible for sending history and truncating it to fit a model context window.
+- **Mock mode is intentionally simple** — it is for local development, demos and tests. It is not an attempt at a local language model.
+- **No login or rate limiting** — this is a starter chat service, not a multi-tenant product. Put it behind an authenticating gateway before exposing it publicly.
+- **No streaming persistence** — replies are generated per request; there is no conversation storage.
+
+## License
+
+MIT © 2026 Auzzy. See [LICENSE](LICENSE).
