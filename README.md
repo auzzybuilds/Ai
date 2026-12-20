@@ -1,13 +1,13 @@
 # Ai — AI chat API with streaming, history and a web UI
 
-[![CI](https://github.com/auzzybuilds/Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/auzzybuilds/Ai/actions/workflows/ci.yml)
+[![CI](https://github.com/verkstaddev/Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/verkstaddev/Ai/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
 **A small, production-shaped AI chat service built with FastAPI.** It exposes a JSON chat API and a Server-Sent Events streaming endpoint, keeps multi-turn history on the client, ships a built-in web chat UI and a command-line client, and runs fully in mock mode with no API key. Set `OPENAI_API_KEY` to switch to a real model.
 
-**Live static demo:** <https://auzzybuilds.github.io/Ai/> (API features need the local server; the Pages site is a static demo page).
+**Live static demo:** <https://verkstaddev.github.io/Ai/> (API features need the local server; the Pages site is a static demo page).
 
 ## Features
 
